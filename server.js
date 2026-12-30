@@ -75,11 +75,17 @@ function transport(){
 }
 function htmlEscape(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function trackedHtml(body,id,tracking){
- let html = '<div style="white-space:pre-wrap;font-family:Arial,sans-serif">' + htmlEscape(body) + '</div>';
+ let safeBody = htmlEscape(body);
  if (tracking) {
-  html = html.replace(/href=(["'])(https?:\/\/[^"']+)\1/gi, (whole,q,url) => { const token=crypto.randomBytes(24).toString('hex'); db.prepare('INSERT INTO tracked_links(token,message_id,url) VALUES(?,?,?)').run(token,id,url); return 'href="' + baseUrl + '/c/' + token + '"'; });
-  html += '<img src="' + baseUrl + '/t/' + id + '.gif" width="1" height="1" alt="" style="display:none">';
+  safeBody = safeBody.replace(/https?:\\/\\/[^\\s<]+/g, raw => {
+   const url = raw.replace(/&amp;/g,'&');
+   const token = crypto.randomBytes(24).toString('hex');
+   db.prepare('INSERT INTO tracked_links(token,message_id,url) VALUES(?,?,?)').run(token,id,url);
+   return '<a href="' + baseUrl + '/c/' + token + '">' + raw + '</a>';
+  });
  }
+ let html = '<div style="white-space:pre-wrap;font-family:Arial,sans-serif">' + safeBody + '</div>';
+ if (tracking) html += '<img src="' + baseUrl + '/t/' + id + '.gif" width="1" height="1" alt="" style="display:none">';
  return html;
 }
 async function sendMessage(data){
