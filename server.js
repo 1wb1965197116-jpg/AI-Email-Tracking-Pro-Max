@@ -77,7 +77,7 @@ function htmlEscape(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':
 function trackedHtml(body,id,tracking){
  let safeBody = htmlEscape(body);
  if (tracking) {
-  safeBody = safeBody.replace(/https?:\\/\\/[^\\s<]+/g, raw => {
+  safeBody = safeBody.replace(/https?:\/\/[^\s<]+/g, raw => {
    const url = raw.replace(/&amp;/g,'&');
    const token = crypto.randomBytes(24).toString('hex');
    db.prepare('INSERT INTO tracked_links(token,message_id,url) VALUES(?,?,?)').run(token,id,url);
