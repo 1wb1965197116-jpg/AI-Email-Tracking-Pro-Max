@@ -17,7 +17,7 @@ fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
-db.exec(\`
+db.exec(`
 CREATE TABLE IF NOT EXISTS messages(
  id TEXT PRIMARY KEY, recipient TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL,
  provider TEXT NOT NULL, sent_at TEXT NOT NULL, status TEXT NOT NULL, tracking INTEGER NOT NULL DEFAULT 0,
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS templates(
 CREATE TABLE IF NOT EXISTS tracked_links(token TEXT PRIMARY KEY, message_id TEXT NOT NULL, url TEXT NOT NULL, FOREIGN KEY(message_id) REFERENCES messages(id) ON DELETE CASCADE);
 CREATE INDEX IF NOT EXISTS idx_events_message ON events(message_id);
 CREATE INDEX IF NOT EXISTS idx_messages_sent ON messages(sent_at);
-\`);
+`);
 const now = () => new Date().toISOString();
 const addEvent = db.prepare('INSERT INTO events(message_id,kind,happened_at,detail,automated) VALUES(?,?,?,?,?)');
 const getMessage = db.prepare('SELECT * FROM messages WHERE id=?');
