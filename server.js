@@ -28,6 +28,13 @@ const addEvent = db.prepare('INSERT INTO events(message_id,kind,happened_at,deta
 const getMessage = db.prepare('SELECT * FROM messages WHERE id=?');
 
 app.get('/health', (_req,res)=>res.json({ok:true,app:'AI Email Tracking Pro Max'}));
+// Public, unguessable per-message pixel endpoint must remain reachable by mail clients.
+const gif=Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=','base64');
+app.get('/t/:id.gif',(req,res)=>{
+ const m=getMessage.get(req.params.id);
+ if(m&&m.tracking) addEvent.run(m.id,'pixel_open',now(),'Tracking image requested; may be a proxy, cache or automated scanner.',0);
+ res.set({'Content-Type':'image/gif','Cache-Control':'no-store, no-cache, must-revalidate, private','Pragma':'no-cache'}).send(gif);
+});
 if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 20) {
   console.error('ADMIN_PASSWORD must be set to a random value of at least 20 characters.');
   process.exit(1);
