@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS contacts(
 CREATE TABLE IF NOT EXISTS templates(
  id TEXT PRIMARY KEY, name TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS tracked_links(token TEXT PRIMARY KEY, message_id TEXT NOT NULL, url TEXT NOT NULL, FOREIGN KEY(message_id) REFERENCES messages(id) ON DELETE CASCADE);
 CREATE INDEX IF NOT EXISTS idx_events_message ON events(message_id);
 CREATE INDEX IF NOT EXISTS idx_messages_sent ON messages(sent_at);
 \`);
@@ -53,14 +54,12 @@ app.get('/t/:id.gif', (req,res) => {
  if (m && m.tracking && m.status === 'sent') addEvent.run(m.id,'pixel_open',now(),'Tracking image requested; may be a proxy, cache or automated scanner.',0);
  res.set({ 'Content-Type':'image/gif', 'Cache-Control':'no-store, no-cache, must-revalidate, private', 'Pragma':'no-cache' }).send(gif);
 });
-app.get('/c/:id', (req,res) => {
- const m = getMessage.get(req.params.id);
- const target = String(req.query.url || '');
- let parsed;
- try { parsed = new URL(target); } catch { return res.status(400).send('Invalid destination'); }
- if (!['http:','https:'].includes(parsed.protocol)) return res.status(400).send('Invalid destination');
+app.get('/c/:token', (req,res) => {
+ const link = db.prepare('SELECT * FROM tracked_links WHERE token=?').get(req.params.token);
+ if (!link) return res.status(404).send('Tracking link not found');
+ const m = getMessage.get(link.message_id);
  if (m && m.tracking && m.status === 'sent') addEvent.run(m.id,'link_click',now(),'Tracked link redirect; automated security scanning is possible.',0);
- return res.redirect(302, parsed.toString());
+ return res.redirect(302, link.url);
 });
 if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 20) {
  console.error('ADMIN_PASSWORD must be set to a random value of at least 20 characters.');
