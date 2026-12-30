@@ -1,32 +1,47 @@
 # AI Email Tracking Pro Max
 
-Privacy-aware, mobile-friendly Node.js + Express + SQLite email activity dashboard.
+Owner-only, mobile-friendly email workspace built with Node.js, Express and SQLite. This repository is the source code; Render is intentionally not connected/deployed yet.
 
-## Current capabilities
-- Owner-protected dashboard and API using HTTP Basic Auth over HTTPS.
-- Dashboard, sent-message list, event timeline, summary metrics and clearly marked demo activity.
-- SMTP sending when provider-approved credentials are configured.
-- Optional per-message transparent open-signal pixel. An open signal is not proof a human read the email.
-- Provider guidance for Gmail, Outlook/Hotmail, Yahoo, iCloud/Apple Mail and custom SMTP.
+## Included in this build
+- Password-protected owner dashboard and API using HTTP Basic Auth.
+- Dashboard summary for sent messages, open signals, tracked link activity and scheduled messages.
+- Compose and send through an owner-configured SMTP service.
+- Optional transparent open-signal pixel and random-token tracked links.
+- Scheduled sending queue for future-dated messages (requires SMTP to be configured and the service running).
+- Searchable sent-message history and CSV activity export.
+- Contact book with add/delete and recipient autocomplete.
+- Reusable email templates with one-tap loading into the composer.
+- AI email drafting actions (new email, follow-up, shorten, professional, friendly and summarize) using a server-side OpenAI API key.
+- Demo activity clearly labeled as sample data.
+- Responsive layout designed for mobile and desktop.
+- Persistent SQLite storage when DATABASE_PATH points to a persistent disk.
 
-## Render deployment
-The included render.yaml defines a Starter web service and a 1 GB persistent disk mounted at /var/data. Review the Render Blueprint plan and approve resource creation. Render generates the owner password. Set APP_BASE_URL to the deployed URL and configure SMTP secrets in Render Environment. Never commit .env.
+## Important limitations
+- This is an expanded single-owner foundation, not a multi-user SaaS product.
+- SMTP sending is implemented; the selected provider dropdown is a label and does not itself connect an account.
+- Gmail OAuth/Gmail API, Microsoft OAuth/Graph, Yahoo OAuth, iCloud mailbox sync, inbound reply synchronization, and provider-confirmed read-receipt integration are not implemented in this build. Those require provider app registrations, secrets, scopes, account consent and additional integration work.
+- A tracking pixel request is only an open signal. It may be caused by a proxy, cache, preview or automated scanner, and it may be blocked. It cannot prove a person read an email.
+- Link tracking records a redirect request; security scanners may follow links automatically.
+- No precise recipient geolocation, covert device fingerprinting or hidden monitoring is collected.
+- AI drafts must be reviewed by the owner before sending.
 
 ## Local setup
-1. Install Node.js 20+ and run npm install.
-2. Copy .env.example to .env and set ADMIN_PASSWORD to a random secret of at least 20 characters.
-3. Set DATABASE_PATH=./data/email-tracking.sqlite locally.
-4. Run npm start; open http://localhost:3000 and authenticate as owner.
+1. Install Node.js 20 or newer.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env`.
+4. Set `ADMIN_PASSWORD` to a random secret of at least 20 characters.
+5. Set `DATABASE_PATH=./data/email-tracking.sqlite` for local use.
+6. Run `npm start` and open `http://localhost:3000`.
 
-## Provider limitations
-- Gmail: production OAuth 2.0 + Gmail API integration is still required; consumer Gmail has no universal sender-side read receipt.
-- Outlook / Hotmail / Microsoft 365: Microsoft OAuth + Graph integration is still required; read receipts depend on recipient client and policy.
-- Yahoo: approved OAuth or app-password SMTP availability varies; no universal read receipt.
-- iCloud / Apple Mail: app-specific password may support SMTP sending; no universal sender-side read confirmation API.
-- Other providers: SMTP settings vary; IMAP sync needs a separate provider-specific connector.
+## Environment variables
+- `ADMIN_USER` and `ADMIN_PASSWORD`: dashboard login.
+- `DATABASE_PATH`: SQLite database path.
+- `APP_BASE_URL`: public app URL used in tracking links and pixels.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: SMTP sender settings.
+- `OPENAI_API_KEY` and optional `OPENAI_MODEL`: AI drafting.
 
-## Tracking truthfulness
-Pixel loads may be caused by proxies, privacy features, caching or security scanners, and may be blocked. They are not proof that a person read the email. Confirmed read receipts, pixel loads, clicks and replies must remain separate evidence types. No precise location or device fingerprinting is collected.
+## Render later
+The `render.yaml` blueprint is still present. Before deploying, review the plan, persistent disk and expected charges in Render. Set secrets only in Render Environment, never in GitHub. `APP_BASE_URL` must be set to the final HTTPS service URL for tracking to work. The previous workspace capacity limit must be resolved before service creation.
 
-## Remaining roadmap
-Provider OAuth/PKCE, encrypted per-user tokens, webhooks/polling, per-user isolation, CSRF-protected session auth, inbound reply sync, attachment scanning, notifications, export/deletion and independent security review remain future work. This is a single-owner starter, not a multi-user SaaS.
+## Security and production roadmap
+Before broader use: add provider OAuth/PKCE and encrypted token storage, per-user isolation, session-based auth with CSRF protection, inbound reply sync, delivery/bounce webhooks, notification preferences, attachment scanning, audit log, data retention/deletion controls, automated tests, backup/restore and an independent security review.
