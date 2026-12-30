@@ -1,0 +1,18 @@
+{
+  "name": "ai-email-tracking-pro-max",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-aware email sending and activity tracking dashboard",
+  "main": "server.js",
+  "scripts": {"start": "node server.js"},
+  "engines": {"node": ">=20"},
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "express-rate-limit": "^7.5.0",
+    "nodemailer": "^6.10.0",
+    "express-basic-auth": "^1.2.1"
+  }
+}
