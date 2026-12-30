@@ -77,7 +77,7 @@ function htmlEscape(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':
 function trackedHtml(body,id,tracking){
  let html = '<div style="white-space:pre-wrap;font-family:Arial,sans-serif">' + htmlEscape(body) + '</div>';
  if (tracking) {
-  html = html.replace(/href=(["'])(https?:\/\/[^"']+)\1/gi, (whole,q,url) => 'href="' + baseUrl + '/c/' + id + '?url=' + encodeURIComponent(url) + '"');
+  html = html.replace(/href=(["'])(https?:\/\/[^"']+)\1/gi, (whole,q,url) => { const token=crypto.randomBytes(24).toString('hex'); db.prepare('INSERT INTO tracked_links(token,message_id,url) VALUES(?,?,?)').run(token,id,url); return 'href="' + baseUrl + '/c/' + token + '"'; });
   html += '<img src="' + baseUrl + '/t/' + id + '.gif" width="1" height="1" alt="" style="display:none">';
  }
  return html;
