@@ -66,7 +66,7 @@ if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 20) {
  console.error('ADMIN_PASSWORD must be set to a random value of at least 20 characters.');
  process.exit(1);
 }
-app.use(basicAuth({ users:{ [process.env.ADMIN_USER || 'owner']:process.env.ADMIN_PASSWORD }, challenge:true, realm:'AI Email Tracking Pro Max', unauthorizedResponse:'Authentication required.' }));
+app.use(basicAuth({ authorizer:require('./auth')(process.env.ADMIN_USER || 'owner',process.env.ADMIN_PASSWORD), challenge:true, realm:'AI Email Tracking Pro Max', unauthorizedResponse:'Authentication required.' }));
 app.use(express.static(path.join(__dirname,'public')));
 app.use(require('./oauth-inbox'));
 
