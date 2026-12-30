@@ -92,11 +92,17 @@ async function sendMessage(data){
   return {id,scheduled:true};
  }
  const tx = transport();
- const result = await tx.sendMail({ from:process.env.SMTP_FROM, to, subject, text:body, html:trackedHtml(body,id,tracking) });
- db.prepare('INSERT INTO messages(id,recipient,subject,body,provider,sent_at,status,tracking,sent_message_id) VALUES(?,?,?,?,?,?,?,?,?)')
-  .run(id,to,subject,body,provider,now(),'sent',tracking?1:0,result.messageId || null);
- addEvent.run(id,'sent',now(),'Accepted by configured SMTP server',0);
- return {id,scheduled:false};
+ db.prepare('INSERT INTO messages(id,recipient,subject,body,provider,sent_at,status,tracking) VALUES(?,?,?,?,?,?,?,?)')
+  .run(id,to,subject,body,provider,now(),'sending',tracking?1:0);
+ try {
+  const result = await tx.sendMail({ from:process.env.SMTP_FROM, to, subject, text:body, html:trackedHtml(body,id,tracking) });
+  db.prepare("UPDATE messages SET status='sent',sent_at=?,sent_message_id=? WHERE id=?").run(now(),result.messageId || null,id);
+  addEvent.run(id,'sent',now(),'Accepted by configured SMTP server',0);
+  return {id,scheduled:false};
+ } catch(e) {
+  db.prepare('DELETE FROM messages WHERE id=?').run(id);
+  throw e;
+ }
 }
 app.get('/api/settings',(_req,res)=>res.json({
  smtpConfigured:smtpReady(), smtpHost:process.env.SMTP_HOST || '',
