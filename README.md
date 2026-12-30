@@ -1,47 +1,87 @@
 # AI Email Tracking Pro Max
 
-Owner-only, mobile-friendly email workspace built with Node.js, Express and SQLite. This repository is the source code; Render is intentionally not connected/deployed yet.
+Mobile-friendly, owner-controlled email workspace built with Node.js, Express and SQLite. The repository is the source code; Render is intentionally not connected or deployed yet.
 
-## Included in this build
-- Password-protected owner dashboard and API using HTTP Basic Auth.
-- Dashboard summary for sent messages, open signals, tracked link activity and scheduled messages.
-- Compose and send through an owner-configured SMTP service.
-- Optional transparent open-signal pixel and random-token tracked links.
-- Scheduled sending queue for future-dated messages (requires SMTP to be configured and the service running).
-- Searchable sent-message history and CSV activity export.
-- Contact book with add/delete and recipient autocomplete.
-- Reusable email templates with one-tap loading into the composer.
-- AI email drafting actions (new email, follow-up, shorten, professional, friendly and summarize) using a server-side OpenAI API key.
-- Demo activity clearly labeled as sample data.
-- Responsive layout designed for mobile and desktop.
-- Persistent SQLite storage when DATABASE_PATH points to a persistent disk.
+## Current application modules
 
-## Important limitations
-- This is an expanded single-owner foundation, not a multi-user SaaS product.
-- SMTP sending is implemented; the selected provider dropdown is a label and does not itself connect an account.
-- Gmail OAuth/Gmail API, Microsoft OAuth/Graph, Yahoo OAuth, iCloud mailbox sync, inbound reply synchronization, and provider-confirmed read-receipt integration are not implemented in this build. Those require provider app registrations, secrets, scopes, account consent and additional integration work.
-- A tracking pixel request is only an open signal. It may be caused by a proxy, cache, preview or automated scanner, and it may be blocked. It cannot prove a person read an email.
-- Link tracking records a redirect request; security scanners may follow links automatically.
-- No precise recipient geolocation, covert device fingerprinting or hidden monitoring is collected.
-- AI drafts must be reviewed by the owner before sending.
+### Email sending and activity
+- Owner-protected dashboard and API.
+- SMTP sending with configurable host, port, secure mode, username, password and sender.
+- Compose, schedule and searchable sent-message history.
+- Optional open-signal pixel and random-token link redirect tracking.
+- CSV activity export and clearly labeled demo records.
+- Tracking signals are unconfirmed technical events: privacy proxies, caches, previews and security scanners can trigger them; pixels may be blocked. They are not proof that a human read an email.
+- Manual reply event recording is available in the V2 API; it is not inbound mailbox synchronization.
+
+### AI writing assistant
+- OpenAI Responses API integration using a server-side API key.
+- Draft new messages, follow-ups, shorter versions, professional/friendly rewrites and context summaries.
+- Drafts require owner review before sending.
+
+### Contacts and CRM foundation
+- Contact book with name, email, company and notes fields.
+- Recipient autocomplete and reusable templates.
+- Per-contact notes API in V2.
+
+### AI command center
+- Natural-language-like search over messages, contacts and open tasks already stored in this application.
+- Commands for unanswered/no-reply searches use locally recorded sent messages and manually recorded reply events.
+- It cannot search a Gmail, Outlook or other external inbox until a mailbox provider connection and synchronization are implemented.
+
+### Tasks and reminders
+- Create, prioritize, due-date and complete tasks.
+- Tasks are linked to the workspace and included in reporting.
+
+### Follow-up automation foundation
+- Owner-configurable first and second follow-up delays.
+- Rules can be enabled or disabled.
+- Automatic sending is intentionally disabled. Current rules are stored configuration and do not yet run a full reply-aware sending sequence.
+- Incoming reply synchronization and stop-on-reply logic require mailbox integration.
+
+### Reporting and audit
+- Message status, event and task summaries.
+- Owner action audit log for command-center searches, task changes, notes and follow-up configuration.
+- CSV export for email activity.
+
+### Security and privacy foundation
+- HTTP Basic Auth owner gate with a minimum 20-character admin password.
+- Helmet security headers and API rate limiting.
+- SMTP and OpenAI secrets are read from server environment variables.
+- No covert geolocation or device fingerprinting.
+- This is not yet a security-audited, multi-user SaaS platform. Two-factor authentication, per-device sessions, encrypted OAuth token storage, CSRF/session hardening, backups, retention workflows, attachment scanning and role-based access remain production-hardening work.
+
+## Provider connection status
+
+- Generic SMTP sending is implemented.
+- Gmail OAuth/Gmail API inbox access is not connected.
+- Microsoft OAuth/Graph inbox access is not connected.
+- Yahoo and iCloud are currently SMTP-only where supported by the account/provider settings.
+- Unified inbox, incoming reply sync, provider webhooks, bounce/complaint events, push notifications and provider-confirmed read receipts are not yet implemented.
+- Provider connection cards are informational; they do not mean an account is connected.
+- OAuth integrations require provider app registrations, redirect URLs, secrets, scopes, account consent, token encryption and synchronization workers.
 
 ## Local setup
+
 1. Install Node.js 20 or newer.
 2. Run `npm install`.
 3. Copy `.env.example` to `.env`.
 4. Set `ADMIN_PASSWORD` to a random secret of at least 20 characters.
-5. Set `DATABASE_PATH=./data/email-tracking.sqlite` for local use.
-6. Run `npm start` and open `http://localhost:3000`.
+5. For local use, set `DATABASE_PATH=./data/email-tracking.sqlite`.
+6. Add SMTP values to send email and `OPENAI_API_KEY` for AI drafts.
+7. Run `npm start` and open `http://localhost:3000`.
 
 ## Environment variables
-- `ADMIN_USER` and `ADMIN_PASSWORD`: dashboard login.
+
+- `ADMIN_USER`, `ADMIN_PASSWORD`: owner login.
 - `DATABASE_PATH`: SQLite database path.
-- `APP_BASE_URL`: public app URL used in tracking links and pixels.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: SMTP sender settings.
-- `OPENAI_API_KEY` and optional `OPENAI_MODEL`: AI drafting.
+- `APP_BASE_URL`: public HTTPS URL used in tracking links and pixels.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: SMTP settings.
+- `OPENAI_API_KEY`, `OPENAI_MODEL`: AI drafting.
 
 ## Render later
-The `render.yaml` blueprint is still present. Before deploying, review the plan, persistent disk and expected charges in Render. Set secrets only in Render Environment, never in GitHub. `APP_BASE_URL` must be set to the final HTTPS service URL for tracking to work. The previous workspace capacity limit must be resolved before service creation.
 
-## Security and production roadmap
-Before broader use: add provider OAuth/PKCE and encrypted token storage, per-user isolation, session-based auth with CSRF protection, inbound reply sync, delivery/bounce webhooks, notification preferences, attachment scanning, audit log, data retention/deletion controls, automated tests, backup/restore and an independent security review.
+The existing `render.yaml` blueprint is retained. No deployment was performed. Before deployment, review service plan, persistent disk and expected charges. Configure secrets only in Render Environment, not GitHub. Set `APP_BASE_URL` to the final HTTPS service URL. The previously encountered Render workspace resource cap must be resolved before creating services.
+
+## Validation status
+
+The GitHub source files have been updated, but a dependency install, automated test suite, live SMTP test, OAuth test and production security review have not been run in this build session. Treat this as an expanded development build until those checks are completed.
