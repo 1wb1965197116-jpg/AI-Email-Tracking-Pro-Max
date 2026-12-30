@@ -61,6 +61,7 @@ app.get('/c/:token', (req,res) => {
  if (m && m.tracking && m.status === 'sent') addEvent.run(m.id,'link_click',now(),'Tracked link redirect; automated security scanning is possible.',0);
  return res.redirect(302, link.url);
 });
+console.log('Email sending: '+(process.env.RESEND_API_KEY ? 'Resend configured' : (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && process.env.SMTP_FROM ? 'SMTP configured' : 'not configured')));
 if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 20) {
  console.error('ADMIN_PASSWORD must be set to a random value of at least 20 characters.');
  process.exit(1);
@@ -69,9 +70,23 @@ app.use(basicAuth({ users:{ [process.env.ADMIN_USER || 'owner']:process.env.ADMI
 app.use(express.static(path.join(__dirname,'public')));
 
 function smtpReady(){ return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && process.env.SMTP_FROM); }
-function transport(){
- if (!smtpReady()) throw new Error('Email sending is not connected. Add SMTP_HOST, SMTP_USER, SMTP_PASS and SMTP_FROM to the server environment.');
- return nodemailer.createTransport({ host:process.env.SMTP_HOST, port:Number(process.env.SMTP_PORT || 587), secure:String(process.env.SMTP_SECURE)==='true', auth:{ user:process.env.SMTP_USER, pass:process.env.SMTP_PASS } });
+function mailProvider(){
+ if (process.env.RESEND_API_KEY) return 'Resend';
+ if (smtpReady()) return 'SMTP';
+ throw new Error('Email sending is not configured. Add RESEND_API_KEY or SMTP_HOST, SMTP_USER, SMTP_PASS and SMTP_FROM to the server environment.');
+}
+async function deliverMail({to,subject,text,html}, provider){
+ if (provider === 'Resend') {
+  const response = await fetch('https://api.resend.com/emails', {
+   method:'POST', headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
+   body:JSON.stringify({from:process.env.RESEND_FROM || 'tracking@bnsownerfinance.com',to:[to],subject,text,html})
+  });
+  const result = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(result.message || 'Resend request failed ('+response.status+')');
+  return {messageId:result.id};
+ }
+ const tx=nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT || 587),secure:String(process.env.SMTP_SECURE)==='true',auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}});
+ return tx.sendMail({from:process.env.SMTP_FROM,to,subject,text,html});
 }
 function htmlEscape(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function trackedHtml(body,id,tracking){
@@ -97,13 +112,13 @@ async function sendMessage(data){
    .run(id,to,subject,body,provider,now(),'scheduled',tracking?1:0,new Date(scheduledAt).toISOString());
   return {id,scheduled:true};
  }
- const tx = transport();
+ const mail = mailProvider();
  db.prepare('INSERT INTO messages(id,recipient,subject,body,provider,sent_at,status,tracking) VALUES(?,?,?,?,?,?,?,?)')
   .run(id,to,subject,body,provider,now(),'sending',tracking?1:0);
  try {
-  const result = await tx.sendMail({ from:process.env.SMTP_FROM, to, subject, text:body, html:trackedHtml(body,id,tracking) });
+  const result = await deliverMail({to,subject,text:body,html:trackedHtml(body,id,tracking)},mail);
   db.prepare("UPDATE messages SET status='sent',sent_at=?,sent_message_id=? WHERE id=?").run(now(),result.messageId || null,id);
-  addEvent.run(id,'sent',now(),'Accepted by configured SMTP server',0);
+  addEvent.run(id,'sent',now(),'Accepted by configured '+(mail === 'SMTP' ? 'SMTP server' : 'Resend API'),0);
   return {id,scheduled:false};
  } catch(e) {
   db.prepare('DELETE FROM messages WHERE id=?').run(id);
@@ -111,7 +126,7 @@ async function sendMessage(data){
  }
 }
 app.get('/api/settings',(_req,res)=>res.json({
- smtpConfigured:smtpReady(), smtpHost:process.env.SMTP_HOST || '',
+ smtpConfigured:smtpReady(), smtpHost:process.env.SMTP_HOST || '', mailConfigured:Boolean(process.env.RESEND_API_KEY) || smtpReady(), mailProvider:process.env.RESEND_API_KEY ? 'Resend' : (smtpReady() ? 'SMTP' : null),
  aiConfigured:Boolean(process.env.OPENAI_API_KEY), aiModel:process.env.OPENAI_MODEL || 'gpt-4.1-mini',
  appBaseUrl:baseUrl, providers:[
   {id:'gmail',name:'Gmail',method:'OAuth 2.0 / Gmail API',status:'not_connected'},
@@ -186,9 +201,9 @@ async function processScheduled(){
  const due=db.prepare("SELECT * FROM messages WHERE status='scheduled' AND scheduled_at<=? LIMIT 10").all(now());
  for(const m of due){
   try{
-   const tx=transport();const result=await tx.sendMail({from:process.env.SMTP_FROM,to:m.recipient,subject:m.subject,text:m.body,html:trackedHtml(m.body,m.id,Boolean(m.tracking))});
+   const mail=mailProvider();const result=await deliverMail({to:m.recipient,subject:m.subject,text:m.body,html:trackedHtml(m.body,m.id,Boolean(m.tracking))},mail);
    db.prepare("UPDATE messages SET status='sent',sent_at=?,sent_message_id=?,scheduled_at=NULL WHERE id=?").run(now(),result.messageId||null,m.id);
-   addEvent.run(m.id,'sent',now(),'Scheduled message accepted by configured SMTP server',0);
+   addEvent.run(m.id,'sent',now(),'Scheduled message accepted by configured '+(mail === 'SMTP' ? 'SMTP server' : 'Resend API'),0);
   }catch(e){db.prepare("UPDATE messages SET status='failed' WHERE id=?").run(m.id);addEvent.run(m.id,'send_failed',now(),e.message,0);}
  }
 }
