@@ -187,5 +187,6 @@ async function processScheduled(){
  }
 }
 setInterval(()=>processScheduled().catch(e=>console.error('Scheduled sender error:',e.message)),30000).unref();
+app.use('/api/v2', require('./v2'));
 app.get('*',(_req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.listen(port,()=>console.log('AI Email Tracking Pro Max listening on '+port));
