@@ -197,7 +197,11 @@ app.post('/api/demo',(_req,res)=>{
  res.json({ok:true});
 });
 app.delete('/api/messages/:id',(req,res)=>{db.prepare('DELETE FROM events WHERE message_id=?').run(req.params.id);db.prepare('DELETE FROM messages WHERE id=?').run(req.params.id);res.json({ok:true});});
+let scheduledRunning=false;
 async function processScheduled(){
+ if(scheduledRunning) return;
+ scheduledRunning=true;
+ try {
  const due=db.prepare("SELECT * FROM messages WHERE status='scheduled' AND scheduled_at<=? LIMIT 10").all(now());
  for(const m of due){
   try{
@@ -206,6 +210,7 @@ async function processScheduled(){
    addEvent.run(m.id,'sent',now(),'Scheduled message accepted by configured '+(mail === 'SMTP' ? 'SMTP server' : 'Resend API'),0);
   }catch(e){db.prepare("UPDATE messages SET status='failed' WHERE id=?").run(m.id);addEvent.run(m.id,'send_failed',now(),e.message,0);}
  }
+ } finally { scheduledRunning=false; }
 }
 setInterval(()=>processScheduled().catch(e=>console.error('Scheduled sender error:',e.message)),30000).unref();
 app.use('/api/v2', require('./v2'));

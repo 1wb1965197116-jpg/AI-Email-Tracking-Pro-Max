@@ -1,6 +1,6 @@
 # AI Email Tracking Pro Max
 
-Mobile-friendly, owner-controlled email workspace built with Node.js, Express and SQLite. The repository is the source code; Render is intentionally not connected or deployed yet.
+Mobile-friendly, owner-controlled email workspace built with Node.js, Express and SQLite. The application is deployed on Render. The free plan has ephemeral local storage: SQLite data can be lost on restart or redeploy. Scheduled jobs run only while the service is awake.
 
 ## Current application modules
 
@@ -30,7 +30,7 @@ Mobile-friendly, owner-controlled email workspace built with Node.js, Express an
 
 ### Tasks and reminders
 - Create, prioritize, due-date and complete tasks.
-- Tasks are linked to the workspace and included in reporting.
+- Tasks are linked to the workspace and included in reporting. Tasks with a due date can be downloaded as an .ics calendar event for manual import; this is not calendar sync.
 
 ### Follow-up automation foundation
 - Owner-configurable first and second follow-up delays.
@@ -78,9 +78,9 @@ Mobile-friendly, owner-controlled email workspace built with Node.js, Express an
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`: SMTP settings.
 - `OPENAI_API_KEY`, `OPENAI_MODEL`: AI drafting.
 
-## Render later
+## Render deployment notes
 
-The existing `render.yaml` blueprint is retained. No deployment was performed. Before deployment, review service plan, persistent disk and expected charges. Configure secrets only in Render Environment, not GitHub. Set `APP_BASE_URL` to the final HTTPS service URL. The previously encountered Render workspace resource cap must be resolved before creating services.
+The existing `render.yaml` blueprint describes a starter plan with a disk, but the existing service runs on the free plan. Do not apply the blueprint without reviewing possible charges. Free-tier local SQLite is not durable. Configure secrets only in Render Environment, not GitHub. Set `APP_BASE_URL` to the final HTTPS service URL. The previously encountered Render workspace resource cap must be resolved before creating services.
 
 ## Validation status
 

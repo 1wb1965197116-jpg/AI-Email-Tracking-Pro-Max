@@ -37,6 +37,16 @@ router.post('/command', (req,res)=>{
  res.json({command,results:{messages,contacts,tasks},notice:'Results are limited to data currently stored in this app. Connect and authorize mailbox providers for a true unified inbox and incoming-reply detection.'});
 });
 router.get('/tasks',(_q,res)=>res.json(db.prepare('SELECT * FROM tasks ORDER BY CASE status WHEN \'open\' THEN 0 ELSE 1 END,COALESCE(due_at,created_at)').all()));
+// Export a task for import into a calendar. This does not sync calendars.
+router.get('/tasks/:id/calendar.ics',(req,res)=>{
+ const t=db.prepare('SELECT * FROM tasks WHERE id=?').get(req.params.id);
+ if(!t)return res.status(404).json({error:'Task not found.'});
+ const d=new Date(t.due_at||''); if(!t.due_at||!Number.isFinite(d.getTime()))return res.status(400).json({error:'Add a due date before exporting to a calendar.'});
+ const esc=x=>String(x||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+ const stamp=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AI Email Tracking Pro Max//Tasks//EN','BEGIN:VEVENT','UID:'+t.id+'@ai-email-tracking','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(d),'SUMMARY:'+esc(t.title),'DESCRIPTION:'+esc(t.description),'END:VEVENT','END:VCALENDAR',''];
+ res.set({'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="task.ics"','Cache-Control':'no-store'}).send(lines.join('\r\n'));
+});
 router.post('/tasks',(req,res)=>{const {title,description='',due_at=null,priority='normal',message_id=null}=req.body||{};if(!title)return res.status(400).json({error:'Task title is required.'});const id=crypto.randomUUID();db.prepare('INSERT INTO tasks(id,title,description,due_at,priority,status,message_id,created_at) VALUES(?,?,?,?,?,?,?,?)').run(id,title,description,due_at,priority,'open',message_id,now());audit.run('task_created',title,now());res.json({ok:true,id});});
 router.patch('/tasks/:id',(req,res)=>{const task=db.prepare('SELECT * FROM tasks WHERE id=?').get(req.params.id);if(!task)return res.status(404).json({error:'Task not found.'});const status=req.body.status==='completed'?'completed':'open';db.prepare('UPDATE tasks SET status=?,completed_at=? WHERE id=?').run(status,status==='completed'?now():null,req.params.id);audit.run('task_status',req.params.id+':'+status,now());res.json({ok:true});});
 router.delete('/tasks/:id',(req,res)=>{db.prepare('DELETE FROM tasks WHERE id=?').run(req.params.id);audit.run('task_deleted',req.params.id,now());res.json({ok:true});});
