@@ -68,6 +68,7 @@ if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 20) {
 }
 app.use(basicAuth({ users:{ [process.env.ADMIN_USER || 'owner']:process.env.ADMIN_PASSWORD }, challenge:true, realm:'AI Email Tracking Pro Max', unauthorizedResponse:'Authentication required.' }));
 app.use(express.static(path.join(__dirname,'public')));
+app.use(require('./oauth-inbox'));
 
 function smtpReady(){ return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && process.env.SMTP_FROM); }
 function mailProvider(){

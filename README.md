@@ -53,12 +53,12 @@ Mobile-friendly, owner-controlled email workspace built with Node.js, Express an
 ## Provider connection status
 
 - Generic SMTP sending is implemented.
-- Gmail OAuth/Gmail API inbox access is not connected.
-- Microsoft OAuth/Graph inbox access is not connected.
+- Gmail OAuth/Gmail API inbox connection and recent message previews are implemented when configured.
+- Microsoft OAuth/Graph inbox connection and recent message previews are implemented when configured.
 - Yahoo and iCloud are currently SMTP-only where supported by the account/provider settings.
-- Unified inbox, incoming reply sync, provider webhooks, bounce/complaint events, push notifications and provider-confirmed read receipts are not yet implemented.
-- Provider connection cards are informational; they do not mean an account is connected.
-- OAuth integrations require provider app registrations, redirect URLs, secrets, scopes, account consent, token encryption and synchronization workers.
+- Unified inbox shows up to 20 recent inbox messages per connected account. Incoming reply sync, provider webhooks, bounce/complaint events, push notifications and provider-confirmed read receipts are not yet implemented.
+- Connection status appears in the unified inbox; the old provider cards are informational.
+- OAuth requires provider app registrations and account consent. Refresh tokens are encrypted using a key derived from ADMIN_PASSWORD; changing it requires reconnecting accounts. The free plan uses ephemeral SQLite, so a restart or redeploy can erase connections and other data. Use durable storage before relying on it. OAuth mail-send and calendar permissions are requested for future use; sending remains through configured Resend or SMTP and calendar sync is not implemented.
 
 ## Local setup
 
@@ -85,3 +85,11 @@ The existing `render.yaml` blueprint describes a starter plan with a disk, but t
 ## Validation status
 
 The GitHub source files have been updated, but a dependency install, automated test suite, live SMTP test, OAuth test and production security review have not been run in this build session. Treat this as an expanded development build until those checks are completed.
+
+## Unified inbox setup
+
+Google Cloud: enable Gmail API and Google Calendar API, configure OAuth consent and test users, and create a Web application OAuth client with redirect URI `https://ai-email-tracking-pro-max.onrender.com/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Render. Requested scopes: `openid`, `email`, `https://www.googleapis.com/auth/gmail.readonly`, `https://www.googleapis.com/auth/gmail.send`, `https://www.googleapis.com/auth/calendar.readonly`. Google may require verification or a security assessment for restricted scopes, and testing-mode grants may expire.
+
+Microsoft Entra: register an app supporting personal and organizational accounts, add Web redirect URI `https://ai-email-tracking-pro-max.onrender.com/auth/microsoft/callback`, add delegated Microsoft Graph permissions `User.Read`, `Mail.Read`, `Mail.Send`, `Calendars.Read`, and create a client secret. Set `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, and optionally `MICROSOFT_TENANT` (defaults to `common`) in Render. Requested scopes: `openid email offline_access User.Read Mail.Read Mail.Send Calendars.Read`. Organizational administrators may need to consent.
+
+After configuration open Unified inbox and connect each account. Never place secrets in source control. The secure OAuth cookie requires HTTPS.
