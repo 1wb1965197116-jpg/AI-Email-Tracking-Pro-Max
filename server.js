@@ -78,12 +78,15 @@ function mailProvider(){
 }
 async function deliverMail({to,subject,text,html}, provider){
  if (provider === 'Resend') {
-  const response = await fetch('https://api.resend.com/emails', {
-   method:'POST', headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
+  let response;
+  try { response = await fetch('https://api.resend.com/emails', {
+   signal:AbortSignal.timeout(20000), method:'POST', headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
    body:JSON.stringify({from:process.env.RESEND_FROM || 'tracking@bnsownerfinance.com',to:[to],subject,text,html})
-  });
-  const result = await response.json().catch(()=>({}));
-  if (!response.ok) throw new Error(result.message || 'Resend request failed ('+response.status+')');
+  }); } catch (error) { throw new Error('Resend request could not be confirmed: '+error.message+'. Check Resend before retrying to avoid duplicate emails.'); }
+  const raw = await response.text();
+  let result = {}; try { result = JSON.parse(raw); } catch {}
+  if (!response.ok) throw new Error(result.message || raw || 'Resend request failed (HTTP '+response.status+')');
+  if (!result.id) throw new Error('Resend returned success without a message ID; delivery is unconfirmed. Check Resend before retrying.');
   return {messageId:result.id};
  }
  const tx=nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT || 587),secure:String(process.env.SMTP_SECURE)==='true',auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}});
